@@ -6,7 +6,7 @@ Helpful & unhelpful scripts.
 
 - **[battery.health.sh](battery.health.sh)**: Reports Mac portable battery health, cycle count, max capacity, and hardware/firmware revisions as a Jamf-style `<result>` extension attribute. Exits early on non-portable Macs.
 
-- **[build.pkg.sh](build.pkg.sh)**: Builds & signs a macOS .pkg via `pkgbuild`/`productbuild`. The first argument sets the mode, `--component`/`-C` or `--distribution`/`-D`. The other arguments are positional, in a different order per mode, or can be set in variables at the top of the script. Both modes take optional `--scripts` and `--component-plist` payloads and check the result with `pkgutil --check-signature`.
+- **[build.pkg.sh](build.pkg.sh)**: Builds & signs a macOS .pkg via `pkgbuild`/`productbuild`. The first argument sets the mode, `--component`/`-C` or `--distribution`/`-D`. Other arguments are positional, in a different order per mode, or can be set in variables at the top of the script. Both modes take optional `--scripts` and `--component-plist` payloads and check the result with `pkgutil --check-signature`.
 
     - **`--component`**: Builds a standalone component .pkg that installs to `/`, signed with a Developer ID Installer identity (required; if it isn't in the keychain, the error lists the identities that are). Output defaults to `<folder-basename>.pkg` in the current directory.
 
