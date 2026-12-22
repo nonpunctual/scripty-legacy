@@ -18,9 +18,9 @@
 
 # To use this script Apple Developer identities must already be installed in your keychain.
 # To install identity certs go to Xcode.app -> Settings -> Accounts -> Manage Certificates,
-# or download from developer.apple.com - --distribution mode needs both a Developer ID
-# Application & a Developer ID Installer certificate; --component mode needs only the
-# Developer ID Installer certificate.
+# or download from developer.apple.com. Both modes need a Developer ID Installer
+# certificate; --distribution mode also needs a Developer ID Application certificate
+# when the folder contains a .app (to re-sign it).
 
 # The command `/usr/bin/security find-identity -v -p basic` can confirm if Apple Developer
 # identities are installed.
@@ -59,7 +59,7 @@
 # developer-id is required in --component mode. In --distribution mode, app-cert &
 # developer-id are optional: if blank, the keychain's Developer ID Application / Installer
 # certificate is used, with a prompt for a SHA-1 when certificates from more than one
-# team are found.
+# team are found. app-cert is only looked up when the folder contains a .app.
 
 
 # user variables
@@ -94,7 +94,7 @@ errfldr(){ printf "\nerror: '%s' is not a folder\n" "$fldr" >&2; }
 errdvlp(){ printf '\nerror: signing identity not found in keychain: %s\n\nAvailable identities:\n' "$dvid" >&2; }
 errapcr(){ printf '\nerror: app-cert "%s" not found in keychain.\n' "$appc" >&2; }
 errincr(){ printf '\nerror: installer-cert "%s" not found in keychain.\n' "$dvid" >&2; }
-errcert(){ printf '\nerror: both a Developer ID Application & a Developer ID Installer certificate are required in the keychain.\n' >&2; }
+errcert(){ printf '\nerror: a Developer ID Installer certificate is required in the keychain, plus a Developer ID Application certificate when the folder contains a .app.\n' >&2; }
 errcsgn(){ printf '\nerror: codesigning "%s" failed.\n' "$app" >&2; }
 errpkgb(){ printf '\nerror: pkgbuild failed.\n' >&2; }
 errsynt(){ printf '\nerror: synthesizing %s failed.\n' "$distx" >&2; }
@@ -205,8 +205,11 @@ else
     if [[ -z "$vers" ]]; then errvers; exit 1; fi
     if [[ -z "$pkgp" ]]; then errname; exit 1; fi
 
-    # match certs by SHA-1 fingerprint & team ID
-    if ! resolve_cert 'Developer ID Application' codesigning "$appc"
+    if [[ ! -d "$fldr" ]]; then errfldr; exit 1; fi
+
+    # match certs by SHA-1 fingerprint & team ID (app cert only if the folder has a .app)
+    apps="$(/usr/bin/find "$fldr" -name '*.app' -print -quit)"
+    if [[ -n "$apps" ]] && ! resolve_cert 'Developer ID Application' codesigning "$appc"
     then
         errapcr; exit 1
     fi
@@ -218,7 +221,7 @@ else
     fi
     signid="$rsltid"
 
-    if [[ -z "$appsig" || -z "$signid" ]]
+    if [[ -z "$signid" || ( -n "$apps" && -z "$appsig" ) ]]
     then
         errcert; exit 1
     fi
