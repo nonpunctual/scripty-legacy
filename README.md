@@ -6,7 +6,23 @@ Helpful & unhelpful scripts.
 
 - **[battery.health.sh](battery.health.sh)**: Reports Mac portable battery health, cycle count, max capacity, and hardware/firmware revisions as a Jamf-style `<result>` extension attribute. Exits early on non-portable Macs.
 
-- **[build.pkg.sh](build.pkg.sh)**: Builds & signs a macOS .pkg via `pkgbuild`/`productbuild`; mode is selected by a required `--component`/`-C` or `--distribution`/`-D` flag. Requires a Developer ID Installer certificate in the keychain (plus a Developer ID Application certificate for `--distribution`). `--component` builds a standalone component .pkg; `--distribution` builds a signed, optionally notarized (and optionally .dmg-wrapped) distribution installer. Both modes take optional `--scripts` and `--component-plist` payloads; `--distribution` also takes an optional `--resources` payload and an optional entitlements plist, applied to every re-signed `.app` in the payload so a build step's own entitlements (e.g. Location Services) survive packaging.
+- **[build.pkg.sh](build.pkg.sh)**: Builds & signs a macOS .pkg via `pkgbuild`/`productbuild`. The first argument sets the mode, `--component`/`-C` or `--distribution`/`-D`. The other arguments are positional, in a different order per mode, or can be set in variables at the top of the script. Both modes take optional `--scripts` and `--component-plist` payloads and check the result with `pkgutil --check-signature`.
+
+    - **`--component`**: Builds a standalone component .pkg that installs to `/`, signed with a Developer ID Installer identity (required; if it isn't in the keychain, the error lists the identities that are). Output defaults to `<folder-basename>.pkg` in the current directory.
+
+    - **`--distribution`**: Builds a signed distribution installer, `<output-name>.pkg`, in the current directory (with `component.pkg` as an intermediate). Needs Developer ID Application & Developer ID Installer certificates; if they aren't specified, the script picks them from the keychain and prompts for a SHA-1 when certificates from more than one team are found. Also:
+
+        - Re-signs every `.app` in the payload folder with the hardened runtime & a secure timestamp. An optional entitlements plist is applied to each, so a build step's own entitlements (e.g. Location Services) survive packaging.
+
+        - Uses a given `distribution.xml`, or prompts for a path if none is given, and synthesizes one with `productbuild --synthesize` if the file doesn't exist.
+
+        - Takes an optional `--resources` payload (Installer.app welcome/readme/license/conclusion panes).
+
+        - Verifies with `pkgutil --check-signature` and `spctl -a -v --type install`.
+
+        - **Notarization** (optional): given a keychain profile saved with `xcrun notarytool store-credentials`, submits the .pkg to Apple's notary service, waits for the result, and staples the ticket with `xcrun stapler`.
+
+        - **Disk image** (optional): wraps the finished (and stapled, if notarized) .pkg in a `.dmg` via `diskutil image create`. The .dmg itself isn't signed or notarized.
 
 - **[configure.fleet.printers.sh](configure.fleet.printers.sh)**: Turns a CSV of printers (`name,location,uri,display_name`) into a per-printer `lpadmin` install script plus the corresponding Fleet GitOps `software: packages:` YAML entries, ready to paste into a Fleet repo.
 
